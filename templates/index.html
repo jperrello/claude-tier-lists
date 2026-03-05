@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tier List Maker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 16px 16px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+
+  .search {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .search input {
+    width: 320px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 2px solid #333;
+    background: #16213e;
+    color: #eee;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search input:focus { border-color: #e94560; }
+
+  .search button {
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: none;
+    background: #e94560;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .search button:hover { background: #c73650; }
+  .search button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #status {
+    text-align: center;
+    padding: 8px;
+    font-size: 13px;
+    color: #888;
+    min-height: 24px;
+  }
+
+  .tier-list {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .tier-row {
+    display: flex;
+    min-height: 90px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .tier-label {
+    width: 72px;
+    min-width: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 800;
+    color: #000;
+    user-select: none;
+  }
+
+  .tier-items {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    gap: 4px;
+    padding: 6px;
+    background: #16213e;
+    min-height: 90px;
+    transition: background 0.15s;
+  }
+
+  .tier-items.dragover {
+    background: #1f3060;
+  }
+
+  .tier-item {
+    width: 76px;
+    height: 76px;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: grab;
+    position: relative;
+    flex-shrink: 0;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .tier-item:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 10;
+  }
+
+  .tier-item:active { cursor: grabbing; }
+
+  .tier-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .tier-item .label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0,0,0,0.75);
+    color: #fff;
+    font-size: 9px;
+    padding: 2px 3px;
+    text-align: center;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pool-section {
+    max-width: 1100px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+  }
+
+  .pool-section h3 {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px;
+    background: #0f3460;
+    border-radius: 8px;
+    min-height: 100px;
+    transition: background 0.15s;
+  }
+
+  .pool.dragover {
+    background: #1a4a80;
+  }
+
+  .dragging {
+    opacity: 0.3;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .loading { animation: pulse 1.2s infinite; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TIER LIST MAKER</h1>
+  <div class="search">
+    <input type="text" id="topic" placeholder="Enter a topic (e.g. 'Marvel movies')" autofocus />
+    <button id="go" onclick="search()">Search</button>
+  </div>
+</header>
+<div id="status"></div>
+
+<div class="tier-list" id="tiers"></div>
+
+<div class="pool-section">
+  <h3>UNRANKED</h3>
+  <div class="pool" id="pool"></div>
+</div>
+
+<script>
+const TIERS = [
+  { name: "S", color: "#ff7f7f" },
+  { name: "A", color: "#ffbf7f" },
+  { name: "B", color: "#ffdf7f" },
+  { name: "C", color: "#ffff7f" },
+  { name: "D", color: "#bfff7f" },
+  { name: "F", color: "#7fbfff" },
+];
+
+let dragged = null;
+
+function init() {
+  const container = document.getElementById("tiers");
+  TIERS.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "tier-row";
+    row.innerHTML = `
+      <div class="tier-label" style="background:${t.color}">${t.name}</div>
+      <div class="tier-items" data-tier="${t.name}"></div>
+    `;
+    container.appendChild(row);
+  });
+  document.querySelectorAll(".tier-items").forEach(zone);
+  zone(document.getElementById("pool"));
+
+  document.getElementById("topic").addEventListener("keydown", e => {
+    if (e.key === "Enter") search();
+  });
+}
+
+function zone(el) {
+  el.addEventListener("dragover", e => {
+    e.preventDefault();
+    el.classList.add("dragover");
+  });
+  el.addEventListener("dragleave", () => el.classList.remove("dragover"));
+  el.addEventListener("drop", e => {
+    e.preventDefault();
+    el.classList.remove("dragover");
+    if (dragged) {
+      el.appendChild(dragged);
+      dragged.classList.remove("dragging");
+      dragged = null;
+    }
+  });
+}
+
+function card(item) {
+  const div = document.createElement("div");
+  div.className = "tier-item";
+  div.draggable = true;
+  const img = document.createElement("img");
+  img.src = item.image;
+  img.loading = "lazy";
+  img.onerror = () => div.remove();
+  div.appendChild(img);
+  if (item.name) {
+    const lbl = document.createElement("div");
+    lbl.className = "label";
+    lbl.textContent = item.name;
+    div.appendChild(lbl);
+  }
+  div.addEventListener("dragstart", e => {
+    dragged = div;
+    div.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+  });
+  div.addEventListener("dragend", () => {
+    div.classList.remove("dragging");
+    dragged = null;
+  });
+  return div;
+}
+
+async function search() {
+  const input = document.getElementById("topic");
+  const topic = input.value.trim();
+  if (!topic) return;
+
+  const btn = document.getElementById("go");
+  const status = document.getElementById("status");
+  btn.disabled = true;
+  status.textContent = "Searching...";
+  status.classList.add("loading");
+
+  document.getElementById("pool").innerHTML = "";
+
+  try {
+    const resp = await fetch("/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic }),
+    });
+    const data = await resp.json();
+    const pool = document.getElementById("pool");
+    if (data.items.length === 0) {
+      status.textContent = "No results found. Try a different topic.";
+    } else {
+      data.items.forEach(item => pool.appendChild(card(item)));
+      status.textContent = `Found ${data.items.length} items. Drag them into tiers!`;
+    }
+  } catch (err) {
+    status.textContent = "Search failed: " + err.message;
+  }
+
+  btn.disabled = false;
+  status.classList.remove("loading");
+}
+
+init();
+</script>
+</body>
+</html>

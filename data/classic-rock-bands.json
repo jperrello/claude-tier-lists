@@ -1,0 +1,20 @@
+[
+  { "name": "Led Zeppelin", "search": "Led Zeppelin band" },
+  { "name": "Pink Floyd", "search": "Pink Floyd band" },
+  { "name": "The Rolling Stones", "search": "The Rolling Stones band" },
+  { "name": "The Who", "search": "The Who band" },
+  { "name": "AC/DC", "search": "AC/DC band" },
+  { "name": "Queen", "search": "Queen band rock" },
+  { "name": "Aerosmith", "search": "Aerosmith band" },
+  { "name": "Black Sabbath", "search": "Black Sabbath band" },
+  { "name": "Deep Purple", "search": "Deep Purple band" },
+  { "name": "Fleetwood Mac", "search": "Fleetwood Mac band" },
+  { "name": "The Eagles", "search": "Eagles band" },
+  { "name": "Lynyrd Skynyrd", "search": "Lynyrd Skynyrd band" },
+  { "name": "Cream", "search": "Cream band rock" },
+  { "name": "The Doors", "search": "The Doors band" },
+  { "name": "Jimi Hendrix Experience", "search": "Jimi Hendrix Experience band" },
+  { "name": "ZZ Top", "search": "ZZ Top band" },
+  { "name": "Rush", "search": "Rush band rock" },
+  { "name": "Creedence Clearwater Revival", "search": "Creedence Clearwater Revival band" }
+]
